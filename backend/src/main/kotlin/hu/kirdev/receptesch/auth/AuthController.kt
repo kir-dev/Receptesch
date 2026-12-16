@@ -1,25 +1,22 @@
 package hu.kirdev.receptesch.auth
 
-import hu.kirdev.receptesch.user.UserDto
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Authentication", description = "Session-based authentication and CSRF bootstrap")
-class AuthController(
-    private val authService: AuthService,
-) {
+@Tag(name = "Authentication", description = "AuthSCH OIDC session helpers and CSRF bootstrap")
+class AuthController {
 
     @GetMapping("/csrf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -28,23 +25,6 @@ class AuthController(
         // CsrfHeaderFilter writes X-XSRF-TOKEN header and CookieCsrfTokenRepository sets XSRF-TOKEN cookie.
     }
 
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Register a new USER or ADMIN account and establish a session")
-    fun register(
-        @Valid @RequestBody request: RegisterRequest,
-        httpRequest: HttpServletRequest,
-        httpResponse: HttpServletResponse,
-    ): UserDto = authService.register(request, httpRequest, httpResponse)
-
-    @PostMapping("/login")
-    @Operation(summary = "Authenticate with username and password and establish a session")
-    fun login(
-        @Valid @RequestBody request: LoginRequest,
-        httpRequest: HttpServletRequest,
-        httpResponse: HttpServletResponse,
-    ): UserDto = authService.login(request, httpRequest, httpResponse)
-
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Invalidate current HTTP session")
@@ -52,6 +32,7 @@ class AuthController(
         httpRequest: HttpServletRequest,
         httpResponse: HttpServletResponse,
     ) {
-        authService.logout(httpRequest, httpResponse)
+        val authentication = SecurityContextHolder.getContext().authentication
+        SecurityContextLogoutHandler().logout(httpRequest, httpResponse, authentication)
     }
 }

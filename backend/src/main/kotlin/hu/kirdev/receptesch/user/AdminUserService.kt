@@ -41,6 +41,7 @@ class AdminUserService(
                 predicates += cb.or(
                     cb.like(cb.lower(root.get("username")), pattern),
                     cb.like(cb.lower(root.get("displayName")), pattern),
+                    cb.like(cb.lower(cb.coalesce(root.get("email"), "")), pattern),
                 )
             }
             role?.let { predicates += cb.equal(root.get<Role>("role"), it) }
@@ -165,6 +166,7 @@ class AdminUserService(
             id = user.id,
             username = user.username,
             displayName = user.displayName,
+            email = user.email,
             role = user.role,
             enabled = user.enabled,
             recipeCount = recipeCount,

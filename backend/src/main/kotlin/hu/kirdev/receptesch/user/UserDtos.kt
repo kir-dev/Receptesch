@@ -7,6 +7,7 @@ data class UserDto(
     val id: Long,
     val username: String,
     val displayName: String,
+    val email: String?,
     val role: Role,
     val enabled: Boolean,
     val createdAt: Instant,
@@ -17,6 +18,7 @@ data class UserDto(
                 id = entity.id,
                 username = entity.username,
                 displayName = entity.displayName,
+                email = entity.email,
                 role = entity.role,
                 enabled = entity.enabled,
                 createdAt = entity.createdAt,
@@ -35,7 +37,4 @@ data class PublicUserDto(
 data class UpdateProfileRequest(
     @field:Size(min = 2, max = 64, message = "A megjelenített név 2 és 64 karakter között legyen.")
     val displayName: String? = null,
-    val currentPassword: String? = null,
-    @field:Size(min = 8, max = 128, message = "Az új jelszó legalább 8 karakter hosszú legyen.")
-    val newPassword: String? = null,
 )

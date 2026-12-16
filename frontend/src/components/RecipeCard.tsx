@@ -1,5 +1,6 @@
 import { Clock, GitBranch, Star, Users, UtensilsCrossed } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { resolveAssetUrl } from '../api/config';
 import type { RecipeSummaryDto } from '../api/types';
 import { DIFFICULTY_LABELS, formatDuration } from '../utils/labels';
 
@@ -19,7 +20,7 @@ export function RecipeCard({ recipe, rank, onToggleStar, starPending }: RecipeCa
     <article className="recipe-card">
       <Link to={`/recipes/${recipe.id}`} className="recipe-card-media">
         {recipe.imageUrl ? (
-          <img src={recipe.imageUrl} alt={recipe.title} loading="lazy" />
+          <img src={resolveAssetUrl(recipe.imageUrl) ?? undefined} alt={recipe.title} loading="lazy" />
         ) : (
           <div className="recipe-card-placeholder">
             <UtensilsCrossed size={32} />

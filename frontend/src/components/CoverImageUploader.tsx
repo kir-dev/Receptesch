@@ -1,5 +1,6 @@
 import { ImagePlus, X } from 'lucide-react';
 import type { ChangeEvent } from 'react';
+import { resolveAssetUrl } from '../api/config';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -38,7 +39,7 @@ export function CoverImageUploader({
       <div className="image-upload-row">
         {previewUrl ? (
           <div className="image-preview-box">
-            <img src={previewUrl} alt="Borítókép előnézet" />
+            <img src={resolveAssetUrl(previewUrl) ?? undefined} alt="Borítókép előnézet" />
             <button
               type="button"
               className="icon-btn image-remove-btn"

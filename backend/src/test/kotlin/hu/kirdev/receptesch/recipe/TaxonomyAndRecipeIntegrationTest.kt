@@ -1,7 +1,9 @@
 package hu.kirdev.receptesch.recipe
 
+import hu.kirdev.receptesch.security.createOidcSession
 import hu.kirdev.receptesch.taxonomy.CategoryRepository
 import hu.kirdev.receptesch.taxonomy.TagRepository
+import hu.kirdev.receptesch.user.Role
 import hu.kirdev.receptesch.user.UserRepository
 import jakarta.servlet.http.Cookie
 import org.hamcrest.Matchers.greaterThanOrEqualTo
@@ -78,24 +80,13 @@ class TaxonomyAndRecipeIntegrationTest {
     }
 
     private fun registerSession(username: String, role: String = "USER"): Pair<Long, MockHttpSession> {
-        val result = mockMvc.post("/api/auth/register") {
-            withSpaCsrf()
-            contentType = MediaType.APPLICATION_JSON
-            content = """
-                {
-                  "username": "$username",
-                  "displayName": "Chef $username",
-                  "password": "password123",
-                  "role": "$role"
-                }
-            """.trimIndent()
-        }.andExpect {
-            status { isCreated() }
-        }.andReturn()
-
-        val id = objectMapper.readTree(result.response.contentAsString).get("id").asLong()
-        val session = result.request.getSession(false) as MockHttpSession
-        return id to session
+        val (user, session) = createOidcSession(
+            userRepository = userRepository,
+            username = username,
+            role = Role.valueOf(role),
+            displayName = "Chef $username",
+        )
+        return user.id to session
     }
 
     @Test

@@ -8,7 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { apiClient, isApiError, unwrap, unwrapVoid } from '../api/client';
-import type { LoginRequest, RegisterRequest, UserDto } from '../api/types';
+import { loginUrl } from '../api/config';
+import type { UserDto } from '../api/types';
 
 /** Lifecycle state of the current authentication session. */
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
@@ -17,18 +18,18 @@ interface AuthContextValue {
   user: UserDto | null;
   status: AuthStatus;
   isAdmin: boolean;
+  loginUrl: string;
+  login: () => void;
   refresh: () => Promise<void>;
-  login: (payload: LoginRequest) => Promise<UserDto>;
-  register: (payload: RegisterRequest) => Promise<UserDto>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Provides session-based authentication state and actions to descendant components.
+ * Provides AuthSCH OIDC session authentication state and actions to descendant components.
  *
- * Fetches `/api/users/me` on mount to restore an existing session cookie.
+ * Fetches `/api/users/me` on mount to restore an existing backend session cookie.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
@@ -49,20 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = useCallback(async (payload: LoginRequest) => {
-    const result = await apiClient.POST('/api/auth/login', { body: payload });
-    const me = unwrap<UserDto>(result);
-    setUser(me);
-    setStatus('authenticated');
-    return me;
-  }, []);
-
-  const register = useCallback(async (payload: RegisterRequest) => {
-    const result = await apiClient.POST('/api/auth/register', { body: payload });
-    const me = unwrap<UserDto>(result);
-    setUser(me);
-    setStatus('authenticated');
-    return me;
+  const login = useCallback(() => {
+    window.location.assign(loginUrl);
   }, []);
 
   const logout = useCallback(async () => {
@@ -88,12 +77,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       status,
       isAdmin: user?.role === 'ADMIN',
-      refresh,
+      loginUrl,
       login,
-      register,
+      refresh,
       logout,
     }),
-    [user, status, refresh, login, register, logout],
+    [user, status, login, refresh, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -112,3 +101,5 @@ export function useAuth(): AuthContextValue {
   }
   return ctx;
 }
+
+export { loginUrl };

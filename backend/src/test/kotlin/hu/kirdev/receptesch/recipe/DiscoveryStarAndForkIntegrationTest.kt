@@ -1,7 +1,9 @@
 package hu.kirdev.receptesch.recipe
 
+import hu.kirdev.receptesch.security.createOidcSession
 import hu.kirdev.receptesch.taxonomy.CategoryRepository
 import hu.kirdev.receptesch.taxonomy.TagRepository
+import hu.kirdev.receptesch.user.Role
 import hu.kirdev.receptesch.user.UserRepository
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.BeforeEach
@@ -77,19 +79,13 @@ class DiscoveryStarAndForkIntegrationTest {
     }
 
     private fun registerSession(username: String, role: String = "USER"): MockHttpSession {
-        val res = mockMvc.post("/api/auth/register") {
-            withSpaCsrf()
-            contentType = MediaType.APPLICATION_JSON
-            content = """
-                {
-                  "username": "$username",
-                  "displayName": "Séf $username",
-                  "password": "password123",
-                  "role": "$role"
-                }
-            """.trimIndent()
-        }.andExpect { status { isCreated() } }.andReturn()
-        return res.request.getSession(false) as MockHttpSession
+        val (_, session) = createOidcSession(
+            userRepository = userRepository,
+            username = username,
+            role = Role.valueOf(role),
+            displayName = "Séf $username",
+        )
+        return session
     }
 
     private fun createSimpleRecipe(

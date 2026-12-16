@@ -1,5 +1,6 @@
 package hu.kirdev.receptesch.config
 
+import hu.kirdev.receptesch.oidcuser.RecepteschOidcUserService
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -8,16 +9,11 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl
-import org.springframework.security.authentication.AuthenticationManager
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
-import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.web.SecurityFilterChain
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository
-import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler
@@ -29,14 +25,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @EnableWebSecurity
 @EnableMethodSecurity
 class WebSecurityConfig(
-    @Value("\${receptesch.frontend-url:http://localhost:5173}")
+    @param:Value("\${receptesch.frontend-url:http://localhost:5173}")
     private val frontendUrl: String,
 ) {
 
     @Bean
     fun securityFilterChain(
         http: HttpSecurity,
-        securityContextRepository: SecurityContextRepository,
+        recepteschOidcUserService: RecepteschOidcUserService,
     ): SecurityFilterChain {
         val csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse()
         val csrfRequestHandler = CsrfTokenRequestAttributeHandler().apply {
@@ -48,27 +44,18 @@ class WebSecurityConfig(
                 csrf
                     .csrfTokenRepository(csrfRepository)
                     .csrfTokenRequestHandler(csrfRequestHandler)
-                    .ignoringRequestMatchers("/h2-console/**")
             }
             .addFilterAfter(CsrfHeaderFilter(), CsrfFilter::class.java)
             .cors { }
-            .headers { headers ->
-                headers.frameOptions { it.sameOrigin() }
-            }
-            .securityContext { context ->
-                context.securityContextRepository(securityContextRepository)
-            }
             .authorizeHttpRequests { authorize ->
                 authorize
                     .requestMatchers(
                         "/v3/api-docs/**",
                         "/swagger-ui/**",
                         "/swagger-ui.html",
-                        "/h2-console/**",
                         "/error",
                     ).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/users/{id:\\d+}").permitAll()
                     .requestMatchers(
                         HttpMethod.GET,
@@ -82,15 +69,21 @@ class WebSecurityConfig(
                     .requestMatchers("/api/**").authenticated()
                     .anyRequest().permitAll()
             }
+            // SPA-friendly: return 401 ProblemDetail for unauthenticated API calls,
+            // and redirect browser navigations to AuthSCH OAuth2 login.
             .exceptionHandling { exceptions ->
                 exceptions
-                    .authenticationEntryPoint { _, response, _ ->
-                        response.status = HttpServletResponse.SC_UNAUTHORIZED
-                        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
-                        response.characterEncoding = "UTF-8"
-                        response.writer.write(
-                            """{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Bejelentkezés szükséges."}""",
-                        )
+                    .authenticationEntryPoint { request, response, _ ->
+                        if (request.requestURI.startsWith("/api/")) {
+                            response.status = HttpServletResponse.SC_UNAUTHORIZED
+                            response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
+                            response.characterEncoding = "UTF-8"
+                            response.writer.write(
+                                """{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Bejelentkezés szükséges."}""",
+                            )
+                        } else {
+                            response.sendRedirect("/oauth2/authorization/authsch")
+                        }
                     }
                     .accessDeniedHandler { _, response, _ ->
                         response.status = HttpServletResponse.SC_FORBIDDEN
@@ -101,22 +94,30 @@ class WebSecurityConfig(
                         )
                     }
             }
-            .formLogin { it.disable() }
-            .httpBasic { it.disable() }
+            .oauth2Login { oauth2 ->
+                oauth2
+                    .userInfoEndpoint { endpoint ->
+                        endpoint.oidcUserService(recepteschOidcUserService)
+                    }
+                    .defaultSuccessUrl(frontendUrl, true)
+                    .failureHandler { _, response, exception ->
+                        val errorCode = if (
+                            exception is OAuth2AuthenticationException &&
+                            exception.error.errorCode == "account_disabled"
+                        ) {
+                            "disabled"
+                        } else {
+                            "auth_failed"
+                        }
+                        response.sendRedirect("${frontendUrl.trimEnd('/')}/login?error=$errorCode")
+                    }
+            }
+            .logout { logout ->
+                logout.logoutSuccessUrl(frontendUrl)
+            }
 
         return http.build()
     }
-
-    @Bean
-    fun securityContextRepository(): SecurityContextRepository =
-        HttpSessionSecurityContextRepository()
-
-    @Bean
-    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
-
-    @Bean
-    fun authenticationManager(configuration: AuthenticationConfiguration): AuthenticationManager =
-        configuration.authenticationManager
 
     @Bean
     fun roleHierarchy(): RoleHierarchy =
@@ -130,7 +131,7 @@ class WebSecurityConfig(
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration().apply {
-            allowedOrigins = listOf(frontendUrl, "http://localhost:5173")
+            allowedOrigins = listOf(frontendUrl, "http://localhost:5173").distinct()
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("*")
             exposedHeaders = listOf("X-XSRF-TOKEN")

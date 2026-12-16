@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient, isApiError, unwrap, unwrapVoid } from '../api/client';
+import { resolveAssetUrl } from '../api/config';
 import type { RecipeDetailDto, StarStatusResponse } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
 import { DIFFICULTY_LABELS, formatDateHu, formatDuration } from '../utils/labels';
@@ -128,7 +129,7 @@ export function RecipeDetailView({
       <section className="card hero-card">
         <div className="hero-media">
           {recipe.imageUrl ? (
-            <img src={recipe.imageUrl} alt={recipe.title} />
+            <img src={resolveAssetUrl(recipe.imageUrl) ?? undefined} alt={recipe.title} />
           ) : (
             <div className="recipe-card-placeholder hero-placeholder">
               <UtensilsCrossed size={44} />

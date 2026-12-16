@@ -10,7 +10,6 @@ import {
   Shield,
   Trophy,
   User as UserIcon,
-  UserPlus,
   Utensils,
 } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -21,7 +20,7 @@ import { useAuth } from '../auth/AuthProvider';
  * and role-gated links (such as the admin panel).
  */
 export function Navbar() {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, loginUrl, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -111,14 +110,9 @@ export function Navbar() {
               </button>
             </>
           ) : (
-            <>
-              <Link to="/login" className="btn btn-ghost btn-sm">
-                <LogIn size={14} /> Bejelentkezés
-              </Link>
-              <Link to="/register" className="btn btn-primary btn-sm">
-                <UserPlus size={14} /> Regisztráció
-              </Link>
-            </>
+            <a href={loginUrl} className="btn btn-primary btn-sm">
+              <LogIn size={14} /> Bejelentkezés AuthSCH-val
+            </a>
           )}
         </div>
       </div>

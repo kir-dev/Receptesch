@@ -2,7 +2,6 @@ package hu.kirdev.receptesch.user
 
 import hu.kirdev.receptesch.security.CurrentUserService
 import org.springframework.http.HttpStatus
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
@@ -11,7 +10,6 @@ import org.springframework.web.server.ResponseStatusException
 class UserService(
     private val userRepository: UserRepository,
     private val currentUserService: CurrentUserService,
-    private val passwordEncoder: PasswordEncoder,
 ) {
 
     @Transactional(readOnly = true)
@@ -30,22 +28,6 @@ class UserService(
                 )
             }
             user.displayName = trimmed
-        }
-
-        if (request.newPassword != null) {
-            val currentPassword = request.currentPassword
-                ?: throw ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A jelszó módosításához add meg a jelenlegi jelszavad.",
-                )
-            val existingHash = user.passwordHash
-            if (existingHash == null || !passwordEncoder.matches(currentPassword, existingHash)) {
-                throw ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A jelenlegi jelszó hibás.",
-                )
-            }
-            user.passwordHash = passwordEncoder.encode(request.newPassword)
         }
 
         return UserDto.from(userRepository.save(user))

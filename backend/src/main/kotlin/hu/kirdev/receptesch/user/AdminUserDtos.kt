@@ -6,6 +6,7 @@ data class AdminUserDto(
     val id: Long,
     val username: String,
     val displayName: String,
+    val email: String?,
     val role: Role,
     val enabled: Boolean,
     val recipeCount: Long,

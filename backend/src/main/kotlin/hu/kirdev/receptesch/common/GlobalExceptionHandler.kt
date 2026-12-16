@@ -3,8 +3,6 @@ package hu.kirdev.receptesch.common
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.converter.HttpMessageNotReadableException
-import org.springframework.security.authentication.BadCredentialsException
-import org.springframework.security.authentication.DisabledException
 import org.springframework.security.core.AuthenticationException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -58,11 +56,11 @@ class GlobalExceptionHandler {
         }
     }
 
-    @ExceptionHandler(BadCredentialsException::class, DisabledException::class, AuthenticationException::class)
+    @ExceptionHandler(AuthenticationException::class)
     fun handleAuthentication(ex: AuthenticationException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.UNAUTHORIZED,
-            "Hibás felhasználónév vagy jelszó.",
+            "Bejelentkezés szükséges.",
         ).apply {
             title = "Unauthorized"
         }

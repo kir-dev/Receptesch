@@ -17,7 +17,7 @@ class UserEntity(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0,
 
-    /** Reserved for future AuthSCH OIDC `sub` claim. */
+    /** AuthSCH OIDC `sub` (`internal_id`) claim. */
     @Column(name = "external_id", unique = true, length = 64)
     var externalId: String? = null,
 
@@ -27,9 +27,8 @@ class UserEntity(
     @Column(name = "display_name", nullable = false, length = 64)
     var displayName: String,
 
-    /** Nullable so future OIDC-only accounts do not need a local password. */
-    @Column(name = "password_hash", length = 255)
-    var passwordHash: String? = null,
+    @Column(length = 255)
+    var email: String? = null,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)

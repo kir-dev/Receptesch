@@ -80,11 +80,7 @@ export type StarStatusResponse = StrictDto<Schemas['StarStatusResponse']>;
 /** Response returned after uploading a recipe cover image. */
 export type RecipeImageResponse = StrictDto<Schemas['RecipeImageResponse']>;
 
-/** Request payload for new account registration. */
-export type RegisterRequest = Schemas['RegisterRequest'];
-/** Request payload for user sign-in. */
-export type LoginRequest = Schemas['LoginRequest'];
-/** Request payload for updating the current user's profile or password. */
+/** Request payload for updating the current user's profile. */
 export type UpdateProfileRequest = Schemas['UpdateProfileRequest'];
 /** Request payload for creating or updating a recipe. */
 export type RecipeCreateUpdateRequest = Schemas['RecipeCreateUpdateRequest'];

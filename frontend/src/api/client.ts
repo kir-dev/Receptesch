@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch';
+import { apiUrl } from './config';
 import type { paths } from './schema';
 import type { ProblemDetail } from './types';
 
@@ -62,7 +63,7 @@ export async function ensureCsrfToken(): Promise<string | null> {
   }
   if (cachedCsrfToken) return cachedCsrfToken;
 
-  const response = await fetch('/api/auth/csrf', {
+  const response = await fetch(`${apiUrl}/api/auth/csrf`, {
     method: 'GET',
     credentials: 'include',
   });
@@ -95,7 +96,7 @@ const csrfMiddleware: Middleware = {
  * Typed HTTP client configured with session cookies and automatic CSRF token handling.
  */
 export const apiClient = createClient<paths>({
-  baseUrl: '',
+  baseUrl: apiUrl,
   credentials: 'include',
 });
 
@@ -166,7 +167,7 @@ export async function uploadRecipeImage(recipeId: number, file: File): Promise<{
   const formData = new FormData();
   formData.append('file', file);
 
-  const response = await fetch(`/api/recipes/${recipeId}/image`, {
+  const response = await fetch(`${apiUrl}/api/recipes/${recipeId}/image`, {
     method: 'POST',
     credentials: 'include',
     headers: token ? { 'X-XSRF-TOKEN': token } : undefined,

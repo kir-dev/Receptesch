@@ -1,5 +1,5 @@
 import { Save, User as UserIcon } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { apiClient, isApiError, unwrap } from '../api/client';
 import type { UserDto } from '../api/types';
@@ -7,17 +7,21 @@ import { useAuth } from '../auth/AuthProvider';
 import { formatDateHu, ROLE_LABELS } from '../utils/labels';
 
 /**
- * Account settings page allowing the signed-in user to view their role
- * and update their display name or password.
+ * Account settings page allowing the signed-in user to view their AuthSCH account details
+ * and update their display name.
  */
 export function ProfilePage() {
   const { user, status, refresh } = useAuth();
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.displayName);
+    }
+  }, [user]);
 
   if (status === 'loading') {
     return <div className="state-box">Betöltés...</div>;
@@ -35,14 +39,10 @@ export function ProfilePage() {
       const result = await apiClient.PATCH('/api/users/me', {
         body: {
           displayName: displayName.trim() || undefined,
-          currentPassword: newPassword ? currentPassword : undefined,
-          newPassword: newPassword || undefined,
         },
       });
       unwrap<UserDto>(result);
       await refresh();
-      setCurrentPassword('');
-      setNewPassword('');
       setMessage('A profil adatai sikeresen frissítve.');
     } catch (err) {
       setError(isApiError(err) ? err.detail : 'Hiba történt a mentés során.');
@@ -61,7 +61,8 @@ export function ProfilePage() {
           <div>
             <h1>Profilom</h1>
             <p>
-              @{user.username} · {ROLE_LABELS[user.role]} · Regisztrált:{' '}
+              @{user.username}
+              {user.email ? ` · ${user.email}` : ''} · {ROLE_LABELS[user.role]} · Regisztrált:{' '}
               {formatDateHu(user.createdAt)}
             </p>
           </div>
@@ -81,32 +82,10 @@ export function ProfilePage() {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
             />
-          </label>
-
-          <hr className="divider" />
-          <h3 className="section-subtitle">Jelszó módosítása</h3>
-
-          <label className="field">
-            <span>Jelenlegi jelszó</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Csak jelszóváltásnál kötelező"
-            />
-          </label>
-
-          <label className="field">
-            <span>Új jelszó (min. 8 karakter)</span>
-            <input
-              type="password"
-              minLength={8}
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Hagyd üresen, ha nem változtatod"
-            />
+            <small className="field-hint">
+              A bejelentkezést az AuthSCH kezeli; itt a recepteken megjelenő nevedet szabhatod
+              testre.
+            </small>
           </label>
 
           <button type="submit" className="btn btn-primary" disabled={saving}>

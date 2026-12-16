@@ -11,7 +11,6 @@ import { RandomPage } from './pages/RandomPage';
 import { RecentPage } from './pages/RecentPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
 import { RecipeFormPage } from './pages/RecipeFormPage';
-import { RegisterPage } from './pages/RegisterPage';
 import { ToplistPage } from './pages/ToplistPage';
 
 /**
@@ -36,7 +35,6 @@ export function App() {
               <Route path="/my-recipes" element={<MyRecipesPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route
                 path="*"

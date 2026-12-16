@@ -1,6 +1,7 @@
 package hu.kirdev.receptesch.user
 
 import hu.kirdev.receptesch.recipe.RecipeRepository
+import hu.kirdev.receptesch.security.createOidcSession
 import hu.kirdev.receptesch.taxonomy.CategoryRepository
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.BeforeEach
@@ -61,20 +62,13 @@ class AdminUserManagementIntegrationTest {
     }
 
     private fun registerSession(username: String, role: String = "USER"): Pair<Long, MockHttpSession> {
-        val res = mockMvc.post("/api/auth/register") {
-            withSpaCsrf()
-            contentType = MediaType.APPLICATION_JSON
-            content = """
-                {
-                  "username": "$username",
-                  "displayName": "Név $username",
-                  "password": "password123",
-                  "role": "$role"
-                }
-            """.trimIndent()
-        }.andExpect { status { isCreated() } }.andReturn()
-        val id = objectMapper.readTree(res.response.contentAsString).get("id").asLong()
-        return id to (res.request.getSession(false) as MockHttpSession)
+        val (user, session) = createOidcSession(
+            userRepository = userRepository,
+            username = username,
+            role = Role.valueOf(role),
+            displayName = "Név $username",
+        )
+        return user.id to session
     }
 
     @Test
@@ -169,12 +163,6 @@ class AdminUserManagementIntegrationTest {
 
         mockMvc.get("/api/users/me") {
             session = userSession
-        }.andExpect { status { isUnauthorized() } }
-
-        mockMvc.post("/api/auth/login") {
-            withSpaCsrf()
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"username": "member_joe", "password": "password123"}"""
         }.andExpect { status { isUnauthorized() } }
 
         mockMvc.delete("/api/admin/users/$userId") {

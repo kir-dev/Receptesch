@@ -166,23 +166,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register a new USER or ADMIN account and establish a session */
-        post: operations["register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/logout": {
         parameters: {
             query?: never;
@@ -194,23 +177,6 @@ export interface paths {
         put?: never;
         /** Invalidate current HTTP session */
         post: operations["logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Authenticate with username and password and establish a session */
-        post: operations["login"];
         delete?: never;
         options?: never;
         head?: never;
@@ -543,32 +509,20 @@ export interface components {
         RecipeImageResponse: {
             imageUrl?: string;
         };
-        RegisterRequest: {
-            username: string;
-            displayName: string;
-            password: string;
-            /** @enum {string} */
-            role?: "USER" | "ADMIN";
+        UpdateProfileRequest: {
+            displayName?: string | null;
         };
         UserDto: {
             /** Format: int64 */
             id?: number;
             username?: string;
             displayName?: string;
+            email?: string | null;
             /** @enum {string} */
             role?: "USER" | "ADMIN";
             enabled?: boolean;
             /** Format: date-time */
             createdAt?: string;
-        };
-        LoginRequest: {
-            username: string;
-            password: string;
-        };
-        UpdateProfileRequest: {
-            displayName?: string | null;
-            currentPassword?: string | null;
-            newPassword?: string | null;
         };
         UpdateUserStatusRequest: {
             enabled?: boolean;
@@ -578,6 +532,7 @@ export interface components {
             id?: number;
             username?: string;
             displayName?: string;
+            email?: string | null;
             /** @enum {string} */
             role?: "USER" | "ADMIN";
             enabled?: boolean;
@@ -1080,30 +1035,6 @@ export interface operations {
             };
         };
     };
-    register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserDto"];
-                };
-            };
-        };
-    };
     logout: {
         parameters: {
             query?: never;
@@ -1119,30 +1050,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserDto"];
-                };
             };
         };
     };

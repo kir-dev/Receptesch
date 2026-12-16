@@ -22,7 +22,6 @@ import jakarta.persistence.EntityManager
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.context.annotation.Profile
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -45,14 +44,12 @@ class DevDataSeeder(
     private val recipeRepository: RecipeRepository,
     private val recipeStarRepository: RecipeStarRepository,
     private val dagValidator: DagValidator,
-    private val passwordEncoder: PasswordEncoder,
     private val entityManager: EntityManager,
 ) : ApplicationRunner {
 
     private data class SeedUserSpec(
         val username: String,
         val displayName: String,
-        val password: String,
         val role: Role,
     )
 
@@ -216,25 +213,26 @@ class DevDataSeeder(
 
     private fun ensureSeedUsers(): List<UserEntity> {
         val specs = listOf(
-            SeedUserSpec("admin", "Receptesch Admin", "admin1234", Role.ADMIN),
-            SeedUserSpec("marcsi_admin", "Kovács Marcsi", "admin1234", Role.ADMIN),
-            SeedUserSpec("chef", "Kolesz Séf", "chef1234", Role.USER),
-            SeedUserSpec("bela", "Szabó Béla", "chef1234", Role.USER),
-            SeedUserSpec("anna", "Tóth Anna", "chef1234", Role.USER),
-            SeedUserSpec("gabor", "Nagy Gábor", "chef1234", Role.USER),
-            SeedUserSpec("eszter", "Varga Eszter", "chef1234", Role.USER),
-            SeedUserSpec("dani", "Kiss Dániel", "chef1234", Role.USER),
-            SeedUserSpec("kata", "Horváth Kata", "chef1234", Role.USER),
-            SeedUserSpec("peti", "Molnár Péter", "chef1234", Role.USER),
+            SeedUserSpec("admin", "Receptesch Admin", Role.ADMIN),
+            SeedUserSpec("marcsi_admin", "Kovács Marcsi", Role.ADMIN),
+            SeedUserSpec("chef", "Kolesz Séf", Role.USER),
+            SeedUserSpec("bela", "Szabó Béla", Role.USER),
+            SeedUserSpec("anna", "Tóth Anna", Role.USER),
+            SeedUserSpec("gabor", "Nagy Gábor", Role.USER),
+            SeedUserSpec("eszter", "Varga Eszter", Role.USER),
+            SeedUserSpec("dani", "Kiss Dániel", Role.USER),
+            SeedUserSpec("kata", "Horváth Kata", Role.USER),
+            SeedUserSpec("peti", "Molnár Péter", Role.USER),
         )
 
         return specs.map { spec ->
             userRepository.findByUsernameIgnoreCase(spec.username)
                 ?: userRepository.save(
                     UserEntity(
+                        externalId = "dev-seed-${spec.username}",
                         username = spec.username,
                         displayName = spec.displayName,
-                        passwordHash = passwordEncoder.encode(spec.password),
+                        email = "${spec.username}@receptesch.local",
                         role = spec.role,
                         enabled = true,
                     ),

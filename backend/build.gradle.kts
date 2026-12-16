@@ -6,7 +6,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
 }
 
-group = "hu.receptesch"
+group = "hu.kirdev.receptesch"
 version = "0.1.0-SNAPSHOT"
 description = "Receptesch recipe book backend"
 

@@ -75,3 +75,13 @@ cd backend && SPRING_PROFILES_ACTIVE=postgres ./gradlew test
 # Frontend unit tests & production build
 cd frontend && pnpm test && pnpm build
 ```
+
+## Production & Kubernetes Deployment
+
+Receptesch is containerized via [backend/Dockerfile](backend/Dockerfile) and [frontend/Dockerfile](frontend/Dockerfile) and deployed to the Kir-Dev Kubernetes cluster (`vc2`, namespace `receptesch`) at **[https://receptesch.kir-dev.hu](https://receptesch.kir-dev.hu)**:
+
+- **CI/CD (`.github/workflows/`):**
+  - `tests.yml` runs backend (H2-Postgres + live Postgres 17) and frontend tests on PRs and pushes to `main`.
+  - `deploy-backend.yml` / `deploy-frontend.yml` publish `ghcr.io/kir-dev/receptesch-backend` and `ghcr.io/kir-dev/receptesch-frontend` and trigger Renovate against [`kir-dev/k8s`](https://github.com/kir-dev/k8s) (`receptesch/`).
+- **DNS:** `receptesch.kir-dev.hu` is managed in Vercel DNS (`A` record → `152.66.192.38`, Traefik LoadBalancer in `vc2`).
+- **Kubernetes Manifests:** Defined in `kir-dev/k8s` under `receptesch/` (CloudNativePG PostgreSQL 17, `/data/uploads` PVC with VolSync/restic backups, Barman DB backups, and path-based Traefik Ingress).

@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: receptesch-postgres
+    environment:
+      POSTGRES_DB: receptesch
+      POSTGRES_USER: receptesch
+      POSTGRES_PASSWORD: receptesch
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - receptesch-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U receptesch -d receptesch"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  receptesch-pgdata:

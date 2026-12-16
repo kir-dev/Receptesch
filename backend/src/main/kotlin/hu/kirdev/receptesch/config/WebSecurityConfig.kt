@@ -53,6 +53,8 @@ class WebSecurityConfig(
                         "/v3/api-docs/**",
                         "/swagger-ui/**",
                         "/swagger-ui.html",
+                        "/actuator/health",
+                        "/actuator/health/**",
                         "/error",
                     ).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()

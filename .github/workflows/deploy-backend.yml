@@ -1,0 +1,28 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+      - ".github/workflows/deploy-image.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: production-receptesch
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy-image.yml
+    with:
+      component: backend
+      context: backend
+      image: receptesch-backend
+    secrets:
+      KIR_DEV_BOT_PAT: ${{ secrets.KIR_DEV_BOT_PAT }}

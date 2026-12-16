@@ -16,12 +16,23 @@ java {
     }
 }
 
+tasks {
+    bootJar {
+        archiveFileName.set("receptesch.jar")
+    }
+}
+
+springBoot {
+    mainClass.set("hu.kirdev.receptesch.RecepteschApplicationKt")
+}
+
 repositories {
     mavenCentral()
 }
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-client")

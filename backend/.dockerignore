@@ -1,0 +1,13 @@
+build/
+bin/
+out/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+data/
+temp/
+.vscode/
+*.md
+HELP.md
+src/main/resources/config/application-local.properties

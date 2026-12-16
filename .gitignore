@@ -1,0 +1,22 @@
+# Frontend (Node / React / Vite)
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+
+# Backend (Gradle / Kotlin / Spring Boot)
+.gradle/
+build/
+out/
+data/
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+journal.md
+docs/

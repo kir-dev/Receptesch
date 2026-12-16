@@ -30,7 +30,49 @@ class RecepteschOidcUserServiceTest {
     }
 
     @Test
-    fun `first login creates USER with sanitized unique username and ROLE_USER authority`() {
+    fun `first login prefers pek uid over email and preferred username`() {
+        every { userRepository.findByExternalId("user-pek") } returns null
+        every { userRepository.existsByUsernameIgnoreCase("miklos_pek") } returns false
+        val savedSlot = slot<UserEntity>()
+        every { userRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
+
+        val principal = buildOidcUser(
+            subject = "user-pek",
+            name = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            preferredUsername = "mbacsim",
+            pekUid = "miklos_pek",
+        )
+
+        val result = service.upsertUser(principal)
+
+        assertEquals("miklos_pek", savedSlot.captured.username)
+        assertEquals("Bácsi Miklós", savedSlot.captured.displayName)
+        assertEquals("mbacsim@example.com", savedSlot.captured.email)
+        assertTrue(result.authorities.any { it.authority == "ROLE_USER" })
+    }
+
+    @Test
+    fun `first login accepts numeric pek uid claim`() {
+        every { userRepository.findByExternalId("user-pek-num") } returns null
+        every { userRepository.existsByUsernameIgnoreCase("42069") } returns false
+        val savedSlot = slot<UserEntity>()
+        every { userRepository.save(capture(savedSlot)) } answers { savedSlot.captured }
+
+        val principal = buildOidcUser(
+            subject = "user-pek-num",
+            name = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            pekUid = 42069L,
+        )
+
+        service.upsertUser(principal)
+
+        assertEquals("42069", savedSlot.captured.username)
+    }
+
+    @Test
+    fun `first login creates USER with sanitized unique username and ROLE_USER authority when pek uid absent`() {
         every { userRepository.findByExternalId("user-1") } returns null
         every { userRepository.existsByUsernameIgnoreCase("kovacs_bela") } returns false
         val savedSlot = slot<UserEntity>()
@@ -51,6 +93,96 @@ class RecepteschOidcUserServiceTest {
         assertEquals("bela@sch.bme.hu", savedSlot.captured.email)
         assertEquals(Role.USER, savedSlot.captured.role)
         assertTrue(result.authorities.any { it.authority == "ROLE_USER" })
+    }
+
+    @Test
+    fun `returning user migrates legacy username to pek uid on login`() {
+        val existing = UserEntity(
+            id = 1L,
+            externalId = adminExternalId,
+            username = "mbacsim",
+            displayName = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            role = Role.ADMIN,
+            enabled = true,
+        )
+        every { userRepository.findByExternalId(adminExternalId) } returns existing
+        every { userRepository.findByUsernameIgnoreCase("bacsim") } returns null
+        every { userRepository.save(existing) } returns existing
+
+        val principal = buildOidcUser(
+            subject = adminExternalId,
+            name = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            pekUid = "bacsim",
+        )
+
+        service.upsertUser(principal)
+
+        assertEquals("bacsim", existing.username)
+    }
+
+    @Test
+    fun `returning user migration avoids collision with another user`() {
+        val existing = UserEntity(
+            id = 1L,
+            externalId = "existing-1",
+            username = "mbacsim",
+            displayName = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            role = Role.USER,
+            enabled = true,
+        )
+        val otherUser = UserEntity(
+            id = 99L,
+            externalId = "other-99",
+            username = "bacsim",
+            displayName = "Másik Felhasználó",
+            email = "other@example.com",
+            role = Role.USER,
+            enabled = true,
+        )
+        every { userRepository.findByExternalId("existing-1") } returns existing
+        every { userRepository.findByUsernameIgnoreCase("bacsim") } returns otherUser
+        every { userRepository.findByUsernameIgnoreCase("bacsim_2") } returns null
+        every { userRepository.save(existing) } returns existing
+
+        val principal = buildOidcUser(
+            subject = "existing-1",
+            name = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            pekUid = "bacsim",
+        )
+
+        service.upsertUser(principal)
+
+        assertEquals("bacsim_2", existing.username)
+    }
+
+    @Test
+    fun `returning user already matching pek uid keeps username unchanged`() {
+        val existing = UserEntity(
+            id = 1L,
+            externalId = "existing-1",
+            username = "bacsim",
+            displayName = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            role = Role.USER,
+            enabled = true,
+        )
+        every { userRepository.findByExternalId("existing-1") } returns existing
+        every { userRepository.save(existing) } returns existing
+
+        val principal = buildOidcUser(
+            subject = "existing-1",
+            name = "Bácsi Miklós",
+            email = "mbacsim@example.com",
+            pekUid = "bacsim",
+        )
+
+        service.upsertUser(principal)
+
+        assertEquals("bacsim", existing.username)
     }
 
     @Test

@@ -53,6 +53,22 @@ open class RecepteschOidcUserService(
                 existing.role = Role.ADMIN
             }
             oidcUser.requiredEmail?.let { existing.email = it }
+            oidcUser.pekUid?.let(::sanitizePekUid)?.let { pekBase ->
+                val targetUsername = resolveUniqueUsername(
+                    base = pekBase,
+                    currentUserId = existing.id,
+                    currentUsername = existing.username,
+                )
+                if (existing.username != targetUsername) {
+                    log.info(
+                        "Migrating username from '{}' to '{}' for userId={}",
+                        existing.username,
+                        targetUsername,
+                        existing.id,
+                    )
+                    existing.username = targetUsername
+                }
+            }
             existing
         } else {
             val role = if (isBootstrapAdmin) Role.ADMIN else Role.USER
@@ -82,12 +98,25 @@ open class RecepteschOidcUserService(
         listOf(SimpleGrantedAuthority("ROLE_${role.name}"))
 
     internal fun generateUniqueUsername(oidcUser: RecepteschOidcUser): String {
-        val rawCandidate = oidcUser.preferredUsernameClaim
-            ?: oidcUser.requiredEmail?.substringBefore('@')
-            ?: oidcUser.requiredName
+        val base = oidcUser.pekUid?.let(::sanitizePekUid)
+            ?: sanitizeUsername(
+                oidcUser.preferredUsernameClaim
+                    ?: oidcUser.requiredEmail?.substringBefore('@')
+                    ?: oidcUser.requiredName,
+            )
 
-        val base = sanitizeUsername(rawCandidate)
-        if (!userRepository.existsByUsernameIgnoreCase(base)) {
+        return resolveUniqueUsername(base = base, currentUserId = null, currentUsername = null)
+    }
+
+    private fun resolveUniqueUsername(
+        base: String,
+        currentUserId: Long?,
+        currentUsername: String?,
+    ): String {
+        if (currentUsername != null && currentUsername.equals(base, ignoreCase = true)) {
+            return base
+        }
+        if (!isUsernameTakenByOther(base, currentUserId)) {
             return base
         }
 
@@ -95,27 +124,44 @@ open class RecepteschOidcUserService(
         while (true) {
             val suffixStr = "_$suffix"
             val candidate = base.take(32 - suffixStr.length) + suffixStr
-            if (!userRepository.existsByUsernameIgnoreCase(candidate)) {
+            if (currentUsername != null && currentUsername.equals(candidate, ignoreCase = true)) {
+                return candidate
+            }
+            if (!isUsernameTakenByOther(candidate, currentUserId)) {
                 return candidate
             }
             suffix++
         }
     }
 
-    internal fun sanitizeUsername(raw: String): String {
-        val ascii = Normalizer.normalize(raw.trim().lowercase(), Normalizer.Form.NFD)
-            .replace(DIACRITICS_REGEX, "")
-            .replace(INVALID_CHARS_REGEX, "_")
-            .replace(MULTI_UNDERSCORE_REGEX, "_")
-            .trim('_', '.', '-')
+    private fun isUsernameTakenByOther(candidate: String, currentUserId: Long?): Boolean {
+        if (currentUserId == null) {
+            return userRepository.existsByUsernameIgnoreCase(candidate)
+        }
+        val owner = userRepository.findByUsernameIgnoreCase(candidate)
+        return owner != null && owner.id != currentUserId
+    }
 
-        val candidate = when {
+    internal fun sanitizePekUid(raw: String): String? {
+        val ascii = normalizeUsernameChars(raw)
+        return ascii.take(32).ifEmpty { null }
+    }
+
+    internal fun sanitizeUsername(raw: String): String {
+        val ascii = normalizeUsernameChars(raw)
+        return when {
             ascii.length >= 3 -> ascii.take(32)
             ascii.isNotEmpty() -> "${ascii}_user".take(32)
             else -> "user"
         }
-        return candidate
     }
+
+    private fun normalizeUsernameChars(raw: String): String =
+        Normalizer.normalize(raw.trim().lowercase(), Normalizer.Form.NFD)
+            .replace(DIACRITICS_REGEX, "")
+            .replace(INVALID_CHARS_REGEX, "_")
+            .replace(MULTI_UNDERSCORE_REGEX, "_")
+            .trim('_', '.', '-')
 
     companion object {
         private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")

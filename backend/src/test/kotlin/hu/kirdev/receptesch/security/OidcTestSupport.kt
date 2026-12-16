@@ -20,6 +20,7 @@ fun buildOidcUser(
     email: String? = "teszt@sch.bme.hu",
     nickname: String? = null,
     preferredUsername: String? = null,
+    pekUid: Any? = null,
     role: Role? = null,
 ): RecepteschOidcUser {
     val claims = mutableMapOf<String, Any>(
@@ -29,6 +30,7 @@ fun buildOidcUser(
     email?.let { claims["email"] = it }
     nickname?.let { claims["nickname"] = it }
     preferredUsername?.let { claims["preferred_username"] = it }
+    pekUid?.let { claims[RecepteschOidcUser.PEK_UID_CLAIM] = it }
 
     val idToken = OidcIdToken(
         "test-id-token-$subject",

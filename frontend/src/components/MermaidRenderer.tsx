@@ -252,7 +252,7 @@ export function MermaidRenderer({
         </div>
       )}
 
-      <div className="mermaid-canvas">
+      <div className={`mermaid-canvas ${!code.trim() ? 'mermaid-canvas-empty' : ''}`}>
         {!code.trim() ? (
           <div className="muted-sm">{emptyMessage}</div>
         ) : (

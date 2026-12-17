@@ -1448,16 +1448,32 @@ textarea:focus {
 
 .mermaid-canvas {
   padding: 18px;
-  min-height: 220px;
+  min-height: 330px;
   overflow: auto;
   display: flex;
-  justify-content: center;
   align-items: flex-start;
   background: #ffffff;
 }
 
+.mermaid-canvas > .muted-sm {
+  margin: auto;
+  text-align: center;
+}
+
+.mermaid-svg-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mermaid-svg-wrap-zoomed {
+  width: max-content;
+  margin: 0 auto;
+}
+
 .mermaid-svg-wrap svg {
-  max-width: none;
+  display: block;
 }
 
 .mermaid-clickable-node:hover rect,

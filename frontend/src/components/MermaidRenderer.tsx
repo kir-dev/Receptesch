@@ -114,6 +114,26 @@ export function MermaidRenderer({
 
   useEffect(() => {
     const container = containerRef.current;
+    if (!container || !svg) return;
+
+    const svgEl = container.querySelector<SVGSVGElement>('svg');
+    if (!svgEl) return;
+
+    const vb = svgEl.viewBox?.baseVal;
+    const vbWidth = vb && vb.width > 0 ? vb.width : Number(svgEl.getAttribute('width')) || 0;
+    const vbHeight = vb && vb.height > 0 ? vb.height : Number(svgEl.getAttribute('height')) || 0;
+
+    if (vbWidth > 0 && vbHeight > 0) {
+      svgEl.removeAttribute('height');
+      svgEl.style.width = `${Math.round(vbWidth * zoom)}px`;
+      svgEl.style.height = 'auto';
+      svgEl.style.aspectRatio = `${vbWidth} / ${vbHeight}`;
+      svgEl.style.maxWidth = zoom > 1 ? 'none' : `${Math.round(zoom * 100)}%`;
+    }
+  }, [svg, zoom]);
+
+  useEffect(() => {
+    const container = containerRef.current;
     if (!container || !onStepNodeClick || !svg) return;
 
     const nodes = container.querySelectorAll<SVGGElement>('g.node');
@@ -238,8 +258,7 @@ export function MermaidRenderer({
         ) : (
           <div
             ref={containerRef}
-            className="mermaid-svg-wrap"
-            style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}
+            className={`mermaid-svg-wrap ${zoom > 1 ? 'mermaid-svg-wrap-zoomed' : ''}`}
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         )}

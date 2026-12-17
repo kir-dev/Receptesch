@@ -61,13 +61,35 @@ export function MermaidRenderer({
 }: MermaidRendererProps) {
   const reactId = useId().replace(/[^a-zA-Z0-9]/g, '');
   const renderCountRef = useRef(0);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [svg, setSvg] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState<number>(1);
+  const [canvasWidth, setCanvasWidth] = useState<number>(0);
   const [copied, setCopied] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const updateWidth = () => {
+      const style = window.getComputedStyle(canvas);
+      const padX =
+        (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const inner = Math.max(0, Math.floor(canvas.offsetWidth - padX));
+      setCanvasWidth((prev) => (prev === inner ? prev : inner));
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     ensureMermaidInit();
@@ -124,13 +146,14 @@ export function MermaidRenderer({
     const vbHeight = vb && vb.height > 0 ? vb.height : Number(svgEl.getAttribute('height')) || 0;
 
     if (vbWidth > 0 && vbHeight > 0) {
+      const baseWidth = canvasWidth > 0 ? Math.min(vbWidth, canvasWidth) : vbWidth;
       svgEl.removeAttribute('height');
-      svgEl.style.width = `${Math.round(vbWidth * zoom)}px`;
+      svgEl.style.width = `${Math.round(baseWidth * zoom)}px`;
       svgEl.style.height = 'auto';
       svgEl.style.aspectRatio = `${vbWidth} / ${vbHeight}`;
-      svgEl.style.maxWidth = zoom > 1 ? 'none' : `${Math.round(zoom * 100)}%`;
+      svgEl.style.maxWidth = 'none';
     }
-  }, [svg, zoom]);
+  }, [svg, zoom, canvasWidth]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -206,7 +229,7 @@ export function MermaidRenderer({
           <button
             type="button"
             className="btn-xs"
-            onClick={() => setZoom((z) => Math.min(2, +(z + 0.15).toFixed(2)))}
+            onClick={() => setZoom((z) => Math.min(3, +(z + 0.15).toFixed(2)))}
             title="Nagyítás"
           >
             <ZoomIn size={14} />
@@ -252,13 +275,16 @@ export function MermaidRenderer({
         </div>
       )}
 
-      <div className={`mermaid-canvas ${!code.trim() ? 'mermaid-canvas-empty' : ''}`}>
+      <div
+        ref={canvasRef}
+        className={`mermaid-canvas ${!code.trim() ? 'mermaid-canvas-empty' : ''}`}
+      >
         {!code.trim() ? (
           <div className="muted-sm">{emptyMessage}</div>
         ) : (
           <div
             ref={containerRef}
-            className={`mermaid-svg-wrap ${zoom > 1 ? 'mermaid-svg-wrap-zoomed' : ''}`}
+            className="mermaid-svg-wrap"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         )}

@@ -1473,15 +1473,9 @@ textarea:focus {
 }
 
 .mermaid-svg-wrap {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.mermaid-svg-wrap-zoomed {
   width: max-content;
   margin: 0 auto;
+  flex-shrink: 0;
 }
 
 .mermaid-svg-wrap svg {
